@@ -1,7 +1,7 @@
 {
   "name": "dsh-weixin-media",
-  "version": "0.1.0",
-  "description": "Standalone DeepSeek Harness plugin for sending WeChat iLink images, files, videos, and text with persistent fresh context_token tracking.",
+  "version": "0.2.0",
+  "description": "Standalone DeepSeek Harness plugin for sending WeChat iLink images, files, videos, and text with persistent fresh context_token tracking and auto-ack status replies.",
   "author": "jshaofa1-svg",
   "repository": {
     "type": "git",

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 
 import { WeixinContextStore } from '../lib/store.js'
+import { WeixinAutoAck } from '../lib/auto-ack.js'
 import {
   buildMediaItem,
   classifySendError,
@@ -227,4 +228,69 @@ test('classifySendError explains ret=-2 and errcode=-14 clearly', () => {
   assert.equal(e14.code, -14)
   assert.equal(e14.sessionExpired, true)
   assert.match(e14.message, /扫码/)
+})
+
+test('WeixinAutoAck sends typing + status reply on fresh inbound message, respects cooldown and exclusions', async () => {
+  const root = makeFixtureDir()
+  try {
+    const store = new WeixinContextStore({ dshDir: root })
+    store.syncAll()
+
+    const calls = []
+    const mockFetch = async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) })
+      if (url.endsWith('/ilink/bot/getconfig')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ ret: 0, typing_ticket: 'tkt-1' }) }
+      }
+      if (url.endsWith('/ilink/bot/sendtyping')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ ret: 0 }) }
+      }
+      if (url.endsWith('/ilink/bot/sendmessage')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ ret: 0 }) }
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    }
+
+    const ack = new WeixinAutoAck({
+      store,
+      config: { enabled: true, text: '收到，正在思考中…', sendTyping: true, cooldownMs: 15_000, excludeBots: [] },
+      fetchImpl: mockFetch,
+      logger: { info() {}, warn() {} },
+    })
+
+    // 1. First inbound message -> triggers getconfig + sendtyping + sendmessage
+    const r1 = await ack.handleInbound({
+      imId: 'im_41a5ff5f',
+      userId: 'user_abc@im.wechat',
+      contextToken: 'ct-fresh-1',
+    })
+    assert.equal(r1.sent, true)
+    assert.equal(r1.text, '收到，正在思考中…')
+    assert.equal(calls.length, 3)
+    assert.equal(calls[2].body.msg.context_token, 'ct-fresh-1')
+    assert.equal(calls[2].body.msg.item_list[0].text_item.text, '收到，正在思考中…')
+
+    // 2. Rapid second message within cooldown -> skipped
+    const r2 = await ack.handleInbound({
+      imId: 'im_41a5ff5f',
+      userId: 'user_abc@im.wechat',
+      contextToken: 'ct-fresh-2',
+    })
+    assert.equal(r2.sent, false)
+    assert.equal(r2.reason, 'cooldown')
+    assert.equal(calls.length, 3)
+
+    // 3. Excluded bot -> never sends
+    ack.saveConfig({ excludeBots: ['外事'], cooldownMs: 0 })
+    const r3 = await ack.handleInbound({
+      imId: 'im_41a5ff5f',
+      userId: 'user_abc@im.wechat',
+      contextToken: 'ct-fresh-3',
+    })
+    assert.equal(r3.sent, false)
+    assert.equal(r3.reason, 'excluded_bot')
+    assert.equal(calls.length, 3)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

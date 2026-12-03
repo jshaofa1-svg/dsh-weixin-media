@@ -1,0 +1,48 @@
+{
+  "name": "dsh-weixin-media",
+  "version": "0.1.0",
+  "description": "Standalone DeepSeek Harness plugin for sending WeChat iLink images, files, videos, and text with persistent fresh context_token tracking.",
+  "author": "jshaofa1-svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jshaofa1-svg/dsh-weixin-media.git"
+  },
+  "homepage": "https://github.com/jshaofa1-svg/dsh-weixin-media#readme",
+  "bugs": {
+    "url": "https://github.com/jshaofa1-svg/dsh-weixin-media/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "weixin",
+    "wechat",
+    "ilink"
+  ],
+  "license": "MIT"
+}

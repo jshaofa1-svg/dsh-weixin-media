@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-weixin-media
+      name: dsh-weixin-media
+      inject: [tools]
+      config:
+        enabled: true
